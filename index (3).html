@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mon WMS perso</title>
+<style>
+  :root{--bg:#0f1720;--card:#16212e;--card2:#1d2b3a;--line:#2a3a4d;--txt:#eaf0f6;--muted:#90a4b8;--accent:#ff7a1a;--accent2:#1a9bff;--ok:#2ec16b;--danger:#ff4d4d;--radius:14px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;font-size:17px;line-height:1.4}
+  body{padding:0 0 118px}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 0;border-bottom:1px solid var(--line)}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  header .sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .stats{display:flex;gap:8px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 10px;text-align:center;min-width:52px}
+  .stat b{display:block;font-size:17px;color:var(--accent)}
+  .stat span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .tabs{display:flex;gap:4px;margin-top:12px}
+  .tabs button{flex:1;background:transparent;border:none;color:var(--muted);font-size:14px;font-weight:700;padding:11px 4px;border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--txt);border-bottom-color:var(--accent)}
+  .banner{margin:0;padding:8px 16px;font-size:12px;font-weight:600;text-align:center;display:none}
+  .banner.show{display:block}
+  .banner.warn{background:#3a2a12;color:#ffcf99}
+  .banner.ok{background:#12301f;color:#9ff0c2}
+  main{padding:14px 16px}
+  .form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:16px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .scanrow{display:flex;gap:8px}
+  .scanrow input{flex:1}
+  input,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:13px 12px;font-size:17px;outline:none}
+  input:focus{border-color:var(--accent2)}
+  input::placeholder{color:#5e7389}
+  .scanbtn{background:var(--accent);border:none;color:#1a1200;font-weight:700;border-radius:10px;padding:0 16px;font-size:14px;white-space:nowrap}
+  .qtyrow{display:flex;gap:10px}
+  .qtyrow .field{flex:1;margin-bottom:0}
+  .addbtn{width:100%;border:none;font-weight:800;font-size:18px;padding:16px;border-radius:12px;margin-top:14px;letter-spacing:.3px;background:var(--ok);color:#042a13}
+  .addbtn.edit{background:var(--accent2);color:#021a2e}
+  .list h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:0 0 10px}
+  .entry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .entry .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .entry .loc{font-size:17px;font-weight:800;color:var(--accent)}
+  .entry .qty{font-size:14px;font-weight:700;background:var(--card2);border-radius:8px;padding:4px 9px;white-space:nowrap}
+  .entry .meta{font-size:14px;margin-top:4px;word-break:break-all}
+  .entry .meta .k{color:var(--muted);font-size:12px}
+  .entry .move{font-size:16px;font-weight:800;margin-top:2px}
+  .entry .move .arr{color:var(--accent2);margin:0 6px}
+  .entry .ts{font-size:11px;color:var(--muted);margin-top:6px}
+  .entry .acts{display:flex;gap:8px;margin-top:10px}
+  .entry .acts button{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px;font-size:14px;font-weight:600}
+  .entry .acts .del{color:var(--danger);border-color:#43242a}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:15px}
+  .found{display:flex;flex-direction:column;gap:6px;margin:-2px 0 14px}
+  .found .hint{font-size:12px;color:var(--muted);font-weight:600}
+  .found .chip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+  .found .chip b{color:var(--accent)}
+  .found .chip button{background:var(--accent2);color:#021a2e;border:none;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+  .bottombar{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;z-index:5}
+  .bottombar button{flex:1;border-radius:11px;padding:14px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+  .bottombar .exp{background:var(--accent2);color:#021a2e;border:none;flex:1.6}
+  .scanner{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+  .scanner.show{display:flex}
+  .scanner video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  .scanner .frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:78%;height:140px;border:3px solid var(--accent);border-radius:14px;box-shadow:0 0 0 4000px rgba(0,0,0,.45)}
+  .scanner .laser{position:absolute;top:50%;left:11%;right:11%;height:2px;background:var(--danger);box-shadow:0 0 8px var(--danger);animation:scan 1.6s ease-in-out infinite}
+  @keyframes scan{0%,100%{transform:translateY(-62px)}50%{transform:translateY(62px)}}
+  .scanner .title{position:absolute;top:0;left:0;right:0;padding:16px;color:#fff;font-weight:700;text-align:center;background:linear-gradient(#000a,transparent);z-index:2}
+  .scanner .close{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#fff;color:#000;border:none;border-radius:30px;padding:13px 30px;font-size:16px;font-weight:800;z-index:2}
+  .scanner .err{position:absolute;bottom:90px;left:16px;right:16px;color:#fff;text-align:center;font-size:14px;background:#000a;padding:10px;border-radius:10px;z-index:2}
+  .toast{position:fixed;bottom:134px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ok);color:#042a13;font-weight:700;padding:12px 20px;border-radius:30px;opacity:0;transition:.25s;z-index:60;pointer-events:none;font-size:15px;max-width:90%;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.warn{background:var(--accent)}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div><h1>📦 Mon WMS perso <span style="font-size:11px;color:var(--accent2)">· partagé</span></h1>
+      <div class="sub" id="whoami">Base commune en ligne</div></div>
+    <div class="stats">
+      <div class="stat"><b id="stCount">0</b><span id="stLbl">lignes</span></div>
+      <div class="stat"><b id="stQty">0</b><span>qté tot.</span></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button id="tabStock" class="on" onclick="setTab('stock')">📥 Mise en stock</button>
+    <button id="tabMove" onclick="setTab('move')">🔁 Changement empl.</button>
+  </div>
+</header>
+<div id="banner" class="banner"></div>
+
+<main>
+  <div id="paneStock">
+    <div class="form">
+      <div class="field"><label>Étiquette / code article</label>
+        <div class="scanrow"><input id="sEtq" placeholder="Scanner l'étiquette" autocomplete="off"><button class="scanbtn" data-target="sEtq">⛶ Scan</button></div></div>
+      <div class="field"><label>Référence (si saisie manuelle)</label><input id="sRef" placeholder="Réf. article" autocomplete="off"></div>
+      <div class="qtyrow">
+        <div class="field"><label>Quantité</label><input id="sQty" type="number" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label>Unité</label><select id="sUnit"><option value="PCE">Pièce</option><option value="ML">Mètre linéaire</option></select></div>
+      </div>
+      <div class="field"><label>Nombre (colis) — optionnel</label><input id="sNb" type="number" inputmode="numeric" placeholder=""></div>
+      <div class="field"><label>Emplacement</label>
+        <div class="scanrow"><input id="sLoc" placeholder="Scanner / taper l'emplacement" autocomplete="off"><button class="scanbtn" data-target="sLoc">⛶ Scan</button></div></div>
+      <button class="addbtn" id="addStock">+ Ajouter au stock</button>
+    </div>
+    <div class="list"><h2>Articles rangés (tout le monde)</h2><div id="listStock"></div></div>
+  </div>
+
+  <div id="paneMove" style="display:none">
+    <div class="form">
+      <div class="field"><label>Étiquette / code article</label>
+        <div class="scanrow"><input id="mEtq" placeholder="Scanner l'étiquette" autocomplete="off"><button class="scanbtn" data-target="mEtq">⛶ Scan</button></div></div>
+      <div class="field"><label>Référence (si saisie manuelle)</label><input id="mRef" placeholder="Réf. article" autocomplete="off"></div>
+      <div id="mFound" class="found"></div>
+      <div class="field"><label>Emplacement actuel (optionnel)</label>
+        <div class="scanrow"><input id="mFrom" placeholder="D'où vient l'article" autocomplete="off"><button class="scanbtn" data-target="mFrom">⛶ Scan</button></div></div>
+      <div class="field"><label>Nouvel emplacement</label>
+        <div class="scanrow"><input id="mTo" placeholder="Où il va" autocomplete="off"><button class="scanbtn" data-target="mTo">⛶ Scan</button></div></div>
+      <div class="qtyrow">
+        <div class="field"><label>Quantité déplacée (opt.)</label><input id="mQty" type="number" inputmode="decimal" placeholder=""></div>
+        <div class="field"><label>Unité</label><select id="mUnit"><option value="PCE">Pièce</option><option value="ML">Mètre linéaire</option></select></div>
+      </div>
+      <button class="addbtn" id="addMove">🔁 Enregistrer le déplacement</button>
+    </div>
+    <div class="list"><h2>Déplacements</h2><div id="listMove"></div></div>
+  </div>
+</main>
+
+<div class="bottombar">
+  <button id="clearBtn">🗑 Effacer</button>
+  <button class="exp" id="expBtn">⬇ Export Excel</button>
+</div>
+
+<div class="scanner" id="scanner">
+  <div class="title" id="scanTitle">Scan</div>
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div><div class="laser"></div>
+  <div class="err" id="scanErr" style="display:none"></div>
+  <button class="close" id="scanClose">Fermer</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== Firebase ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyC1Pgm7ZuF4FLjomiLFyUD2oESkh4nJzi4",
+  authDomain: "wms-cf56e.firebaseapp.com",
+  databaseURL: "https://wms-cf56e-default-rtdb.firebaseio.com",
+  projectId: "wms-cf56e",
+  storageBucket: "wms-cf56e.firebasestorage.app",
+  messagingSenderId: "421261073087",
+  appId: "1:421261073087:web:62c7c1585174e67220040a"
+};
+firebase.initializeApp(firebaseConfig);
+const fdb = firebase.database();
+
+const $=id=>document.getElementById(id);
+let stock=[], moves=[], tab='stock', editId=null;
+let myName=localStorage.getItem('wms_name')||'';
+
+function toast(m,w){const t=$('toast');t.textContent=m;t.className='toast show'+(w?' warn':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',1900);}
+function fmtTs(ts){const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function esc(s){return (s==null?'':String(s)).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+function banner(msg,kind){const b=$('banner');if(!msg){b.className='banner';return;}b.textContent=msg;b.className='banner show '+(kind||'warn');}
+function getName(){if(!myName){const n=(prompt('Ton prénom ? (pour savoir qui a saisi quoi)')||'').trim();if(n){myName=n;localStorage.setItem('wms_name',n);}}return myName;}
+function arrFromSnap(val){if(!val)return [];return Object.keys(val).map(k=>Object.assign({id:k},val[k]));}
+function newId(){return String(Date.now())+Math.floor(Math.random()*1000);}
+
+/* ===== sync temps réel ===== */
+fdb.ref('stock').on('value',s=>{stock=arrFromSnap(s.val());render();},e=>banner('⚠️ Erreur base (stock)','warn'));
+fdb.ref('moves').on('value',s=>{moves=arrFromSnap(s.val());render();},e=>{});
+fdb.ref('.info/connected').on('value',s=>{
+  if(s.val()===true){banner('✅ Connecté — base partagée','ok');setTimeout(()=>{if($('banner').classList.contains('ok'))banner('');},2000);}
+  else{banner('⚠️ Hors ligne — tes saisies partiront dès le retour du réseau','warn');}
+});
+
+/* ===== tabs ===== */
+function setTab(t){
+  tab=t;editId=null;
+  $('tabStock').classList.toggle('on',t==='stock');$('tabMove').classList.toggle('on',t==='move');
+  $('paneStock').style.display=t==='stock'?'':'none';$('paneMove').style.display=t==='move'?'':'none';
+  $('addStock').textContent='+ Ajouter au stock';$('addStock').classList.remove('edit');
+  $('addMove').textContent='🔁 Enregistrer le déplacement';$('addMove').classList.remove('edit');
+  const mf=$('mFound');if(mf)mf.innerHTML='';render();
+}
+
+/* ===== render ===== */
+function render(){
+  renderStock();renderMove();
+  const arr=tab==='stock'?stock:moves;
+  $('stCount').textContent=arr.length;$('stLbl').textContent=tab==='stock'?'lignes':'déplac.';
+  const tot=arr.reduce((s,e)=>s+(parseFloat(e.qty)||0),0);$('stQty').textContent=Math.round(tot*100)/100;
+  $('whoami').textContent=myName?('Connecté : '+myName):'Base commune en ligne';
+}
+function byLabel(e){return e.by?(' · '+esc(e.by)):'';}
+function renderStock(){
+  const box=$('listStock');const arr=stock.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!arr.length){box.innerHTML='<div class="empty">Aucun article rangé pour le moment.</div>';return;}
+  box.innerHTML=arr.map(e=>`
+    <div class="entry">
+      <div class="top"><div class="loc">📍 ${esc(e.loc)||'—'}</div>
+        <div class="qty">${e.qty||0} ${esc(e.unit||'PCE')}${e.nb?(' · '+e.nb+' col.'):''}</div></div>
+      <div class="meta"><span class="k">Réf </span>${esc(e.ref)||esc(e.etq)||'—'}</div>
+      ${e.etq&&e.ref?`<div class="meta"><span class="k">Étiq </span>${esc(e.etq)}</div>`:''}
+      <div class="ts">${fmtTs(e.ts)}${byLabel(e)}</div>
+      <div class="acts"><button onclick="editItem('stock','${esc(e.id)}')">✎ Modifier</button>
+        <button class="del" onclick="delItem('stock','${esc(e.id)}')">Supprimer</button></div>
+    </div>`).join('');
+}
+function renderMove(){
+  const box=$('listMove');const arr=moves.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!arr.length){box.innerHTML='<div class="empty">Aucun déplacement.</div>';return;}
+  box.innerHTML=arr.map(e=>`
+    <div class="entry">
+      <div class="meta"><span class="k">Réf </span>${esc(e.ref)||esc(e.etq)||'—'}${e.qty?(' · '+e.qty+' '+esc(e.unit||'PCE')):''}</div>
+      <div class="move">${esc(e.from)||'?'}<span class="arr">→</span>${esc(e.to)||'?'}</div>
+      <div class="ts">${fmtTs(e.ts)}${byLabel(e)}</div>
+      <div class="acts"><button onclick="editItem('move','${esc(e.id)}')">✎ Modifier</button>
+        <button class="del" onclick="delItem('move','${esc(e.id)}')">Supprimer</button></div>
+    </div>`).join('');
+}
+
+/* ===== recherche emplacements ===== */
+function currentLocations(ref,etq){
+  const R=(ref||'').trim().toUpperCase(),E=(etq||'').trim().toUpperCase();if(!R&&!E)return [];
+  const map={};
+  stock.forEach(e=>{const er=(e.ref||'').toUpperCase(),ee=(e.etq||'').toUpperCase();
+    if((R&&er===R)||(E&&ee&&ee===E)){const k=(e.loc||'—')+'|'+(e.unit||'PCE');map[k]=map[k]||{loc:e.loc||'—',unit:e.unit||'PCE',qty:0};map[k].qty+=parseFloat(e.qty)||0;}});
+  return Object.values(map);
+}
+function renderFound(){
+  const box=$('mFound');const locs=currentLocations($('mRef').value,$('mEtq').value);
+  if(!locs.length){box.innerHTML='';return;}
+  box.innerHTML='<div class="hint">Emplacements actuels de cet article :</div>'+
+    locs.map((l,i)=>`<div class="chip"><span>📍 <b>${esc(l.loc)}</b> — ${l.qty} ${esc(l.unit)}</span><button data-i="${i}">Partir d'ici</button></div>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const l=locs[b.dataset.i];$('mFrom').value=l.loc;$('mUnit').value=l.unit;toast('Départ : '+l.loc);});
+}
+
+/* ===== écritures ===== */
+$('addStock').onclick=()=>{
+  const o={etq:$('sEtq').value.trim(),ref:$('sRef').value.trim(),qty:$('sQty').value.trim(),unit:$('sUnit').value,nb:$('sNb').value.trim(),loc:$('sLoc').value.trim()};
+  if(!o.etq&&!o.ref){toast('Scanne une étiquette ou tape une réf',true);return;}
+  if(!o.loc){toast('Indique un emplacement',true);return;}
+  getName();
+  if(editId!==null){const ex=stock.find(x=>x.id===editId)||{};const d=Object.assign({},ex,o);delete d.id;fdb.ref('stock/'+editId).set(d);toast('Modifié');}
+  else{const id=newId();fdb.ref('stock/'+id).set(Object.assign({ts:Date.now(),by:myName},o));toast('Article rangé');}
+  ['sEtq','sRef','sQty','sNb','sLoc'].forEach(i=>$(i).value='');$('sUnit').value='PCE';
+  editId=null;$('addStock').textContent='+ Ajouter au stock';$('addStock').classList.remove('edit');$('sEtq').focus();
+};
+$('addMove').onclick=()=>{
+  const o={etq:$('mEtq').value.trim(),ref:$('mRef').value.trim(),from:$('mFrom').value.trim(),to:$('mTo').value.trim(),qty:$('mQty').value.trim(),unit:$('mUnit').value};
+  if(!o.etq&&!o.ref){toast('Scanne une étiquette ou tape une réf',true);return;}
+  if(!o.to){toast('Indique le nouvel emplacement',true);return;}
+  getName();
+  if(editId!==null){const ex=moves.find(x=>x.id===editId)||{};const d=Object.assign({},ex,o);delete d.id;fdb.ref('moves/'+editId).set(d);toast('Modifié');}
+  else{const id=newId();fdb.ref('moves/'+id).set(Object.assign({ts:Date.now(),by:myName},o));applyMoveToStock(o);toast('Déplacement enregistré');}
+  ['mEtq','mRef','mFrom','mTo','mQty'].forEach(i=>$(i).value='');$('mUnit').value='PCE';$('mFound').innerHTML='';
+  editId=null;$('addMove').textContent='🔁 Enregistrer le déplacement';$('addMove').classList.remove('edit');$('mEtq').focus();
+};
+function applyMoveToStock(o){
+  if(!o.from)return;
+  const R=(o.ref||'').toUpperCase(),E=(o.etq||'').toUpperCase(),F=o.from.toUpperCase();
+  const match=e=>((R&&(e.ref||'').toUpperCase()===R)||(E&&(e.etq||'').toUpperCase()===E));
+  const src=stock.find(e=>match(e)&&(e.loc||'').toUpperCase()===F);
+  if(!src)return;
+  const srcQty=parseFloat(src.qty)||0,moved=o.qty?parseFloat(o.qty):NaN;
+  if(!o.qty||isNaN(moved)||moved>=srcQty){fdb.ref('stock/'+src.id).update({loc:o.to});}
+  else{
+    fdb.ref('stock/'+src.id).update({qty:String(srcQty-moved)});
+    const dest=stock.find(e=>match(e)&&(e.loc||'').toUpperCase()===o.to.toUpperCase()&&(e.unit||'PCE')===(o.unit||'PCE'));
+    if(dest){fdb.ref('stock/'+dest.id).update({qty:String((parseFloat(dest.qty)||0)+moved)});}
+    else{const nid=newId();fdb.ref('stock/'+nid).set({ref:src.ref,etq:src.etq,qty:String(moved),unit:o.unit||src.unit||'PCE',nb:'',loc:o.to,ts:Date.now(),by:myName});}
+  }
+}
+window.editItem=(kind,id)=>{
+  const e=(kind==='stock'?stock:moves).find(x=>String(x.id)===String(id));if(!e)return;editId=e.id;
+  if(kind==='stock'){$('sEtq').value=e.etq||'';$('sRef').value=e.ref||'';$('sQty').value=e.qty||'';$('sUnit').value=e.unit||'PCE';$('sNb').value=e.nb||'';$('sLoc').value=e.loc||'';
+    $('addStock').textContent='✓ Enregistrer les modifs';$('addStock').classList.add('edit');}
+  else{$('mEtq').value=e.etq||'';$('mRef').value=e.ref||'';$('mFrom').value=e.from||'';$('mTo').value=e.to||'';$('mQty').value=e.qty||'';$('mUnit').value=e.unit||'PCE';renderFound();
+    $('addMove').textContent='✓ Enregistrer les modifs';$('addMove').classList.add('edit');}
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.delItem=(kind,id)=>{fdb.ref(kind+'/'+id).remove().then(()=>toast('Supprimée')).catch(()=>toast('Échec suppression',true));if(String(editId)===String(id))editId=null;};
+$('clearBtn').onclick=()=>{
+  const arr=tab==='stock'?stock:moves;if(!arr.length)return;
+  if(!confirm('Effacer TOUTES les lignes partagées de cet onglet ? Ça efface pour tout le monde.'))return;
+  fdb.ref(tab).remove().then(()=>toast('Effacé')).catch(()=>toast('Échec',true));
+};
+
+/* ===== export ===== */
+function buildCsv(head,rows){return '﻿'+head.join(';')+'\n'+rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\n');}
+function download(content,name){
+  const b=new Blob([content],{type:'text/csv;charset=utf-8;'});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+$('expBtn').onclick=()=>{
+  if(tab==='stock'){if(!stock.length){toast('Rien à exporter',true);return;}
+    const arr=stock.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+    download(buildCsv(['Date','Reference','Etiquette','Quantite','Unite','Nombre_colis','Emplacement','Par'],
+      arr.map(e=>[fmtTs(e.ts),e.ref,e.etq,e.qty,e.unit||'PCE',e.nb,e.loc,e.by||''])),'WMS_stock.csv');toast('Export généré');
+  }else{if(!moves.length){toast('Rien à exporter',true);return;}
+    const arr=moves.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+    download(buildCsv(['Date','Reference','Etiquette','Emplacement_source','Emplacement_destination','Quantite','Unite','Par'],
+      arr.map(e=>[fmtTs(e.ts),e.ref,e.etq,e.from,e.to,e.qty,e.unit||'PCE',e.by||''])),'WMS_deplacements.csv');toast('Export généré');}
+};
+
+/* ===== scanner ===== */
+let stream=null,rafId=null,detector=null,activeTarget=null;
+if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','upc_e','qr_code','data_matrix','pdf417','aztec']});}catch(e){detector=null;}}
+document.querySelectorAll('.scanbtn').forEach(b=>b.onclick=()=>openScanner(b.dataset.target));
+function openScanner(t){
+  activeTarget=t;$('scanTitle').textContent=(t==='sLoc'||t==='mFrom'||t==='mTo')?'Scan emplacement':'Scan étiquette';
+  $('scanErr').style.display='none';$('scanner').classList.add('show');
+  if(!detector){showErr("Scan non supporté ici (iPhone/Safari). Saisis à la main.");return;}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}})
+    .then(s=>{stream=s;const v=$('video');v.srcObject=s;v.play();rafId=requestAnimationFrame(tick);})
+    .catch(()=>showErr("Caméra inaccessible. Autorise la caméra."));
+}
+function showErr(m){const e=$('scanErr');e.textContent=m;e.style.display='block';}
+async function tick(){
+  if(!stream)return;
+  try{const codes=await detector.detect($('video'));
+    if(codes&&codes.length){const val=codes[0].rawValue;$(activeTarget).value=val;if(navigator.vibrate)navigator.vibrate(80);const at=activeTarget;closeScanner();if(at==='mEtq'||at==='mRef')renderFound();toast('Scanné : '+val);return;}
+  }catch(e){}
+  rafId=requestAnimationFrame(tick);
+}
+function closeScanner(){if(rafId)cancelAnimationFrame(rafId);rafId=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('scanner').classList.remove('show');}
+$('scanClose').onclick=closeScanner;
+$('mRef').oninput=renderFound;$('mEtq').oninput=renderFound;
+
+render();
+</script>
+</body>
+</html>
