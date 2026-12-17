@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mon WMS perso</title>
+<style>
+  :root{--bg:#0f1720;--card:#16212e;--card2:#1d2b3a;--line:#2a3a4d;--txt:#eaf0f6;--muted:#90a4b8;--accent:#ff7a1a;--accent2:#1a9bff;--ok:#2ec16b;--danger:#ff4d4d;--radius:14px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;font-size:17px;line-height:1.4}
+  body{padding:0 0 118px}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 0;border-bottom:1px solid var(--line)}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  header .sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .stats{display:flex;gap:8px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 10px;text-align:center;min-width:52px}
+  .stat b{display:block;font-size:17px;color:var(--accent)}
+  .stat span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .tabs{display:flex;gap:4px;margin-top:12px}
+  .tabs button{flex:1;background:transparent;border:none;color:var(--muted);font-size:14px;font-weight:700;padding:11px 4px;border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--txt);border-bottom-color:var(--accent)}
+  .banner{margin:0;padding:8px 16px;font-size:12px;font-weight:600;text-align:center;display:none}
+  .banner.show{display:block}
+  .banner.warn{background:#3a2a12;color:#ffcf99}
+  .banner.ok{background:#12301f;color:#9ff0c2}
+  main{padding:14px 16px}
+  .form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:16px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .scanrow{display:flex;gap:8px}
+  .scanrow input{flex:1}
+  input,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:13px 12px;font-size:17px;outline:none}
+  input:focus{border-color:var(--accent2)}
+  input::placeholder{color:#5e7389}
+  .scanbtn{background:var(--accent);border:none;color:#1a1200;font-weight:700;border-radius:10px;padding:0 16px;font-size:14px;white-space:nowrap}
+  .qtyrow{display:flex;gap:10px}
+  .qtyrow .field{flex:1;margin-bottom:0}
+  .addbtn{width:100%;border:none;font-weight:800;font-size:18px;padding:16px;border-radius:12px;margin-top:14px;letter-spacing:.3px;background:var(--ok);color:#042a13}
+  .addbtn.edit{background:var(--accent2);color:#021a2e}
+  .list h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:0 0 10px}
+  .entry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .entry .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .entry .loc{font-size:17px;font-weight:800;color:var(--accent)}
+  .entry .qty{font-size:14px;font-weight:700;background:var(--card2);border-radius:8px;padding:4px 9px;white-space:nowrap}
+  .entry .meta{font-size:14px;margin-top:4px;word-break:break-all}
+  .entry .meta .k{color:var(--muted);font-size:12px}
+  .entry .move{font-size:16px;font-weight:800;margin-top:2px}
+  .entry .move .arr{color:var(--accent2);margin:0 6px}
+  .entry .ts{font-size:11px;color:var(--muted);margin-top:6px}
+  .entry .acts{display:flex;gap:8px;margin-top:10px}
+  .entry .acts button{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px;font-size:14px;font-weight:600}
+  .entry .acts .del{color:var(--danger);border-color:#43242a}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:15px}
+  .found{display:flex;flex-direction:column;gap:6px;margin:-2px 0 14px}
+  .found .hint{font-size:12px;color:var(--muted);font-weight:600}
+  .found .chip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+  .found .chip b{color:var(--accent)}
+  .found .chip button{background:var(--accent2);color:#021a2e;border:none;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+  .bottombar{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;z-index:5}
+  .bottombar button{flex:1;border-radius:11px;padding:14px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+  .bottombar .exp{background:var(--accent2);color:#021a2e;border:none;flex:1.6}
+  .scanner{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+  .scanner.show{display:flex}
+  .scanner video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  .scanner .frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:78%;height:140px;border:3px solid var(--accent);border-radius:14px;box-shadow:0 0 0 4000px rgba(0,0,0,.45)}
+  .scanner .laser{position:absolute;top:50%;left:11%;right:11%;height:2px;background:var(--danger);box-shadow:0 0 8px var(--danger);animation:scan 1.6s ease-in-out infinite}
+  @keyframes scan{0%,100%{transform:translateY(-62px)}50%{transform:translateY(62px)}}
+  .scanner .title{position:absolute;top:0;left:0;right:0;padding:16px;color:#fff;font-weight:700;text-align:center;background:linear-gradient(#000a,transparent);z-index:2}
+  .scanner .close{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#fff;color:#000;border:none;border-radius:30px;padding:13px 30px;font-size:16px;font-weight:800;z-index:2}
+  .scanner .err{position:absolute;bottom:90px;left:16px;right:16px;color:#fff;text-align:center;font-size:14px;background:#000a;padding:10px;border-radius:10px;z-index:2}
+  .toast{position:fixed;bottom:134px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ok);color:#042a13;font-weight:700;padding:12px 20px;border-radius:30px;opacity:0;transition:.25s;z-index:60;pointer-events:none;font-size:15px;max-width:90%;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.warn{background:var(--accent)}
+  .stagebtn{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-size:15px;margin-top:0}
+  .pending{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .pending .phint{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .pending .pline{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+  .pending .pline b{color:var(--accent)}
+  .pending .pline button{background:none;border:none;color:var(--danger);font-size:20px;font-weight:800;padding:0 6px;flex:0 0 auto;width:auto}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div><h1>📦 Mon WMS perso <span style="font-size:11px;color:var(--accent2)">· partagé</span></h1>
+      <div class="sub" id="whoami">Base commune en ligne</div></div>
+    <div class="stats">
+      <div class="stat"><b id="stCount">0</b><span id="stLbl">lignes</span></div>
+      <div class="stat"><b id="stQty">0</b><span>qté tot.</span></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button id="tabStock" class="on" onclick="setTab('stock')">📥 Stock</button>
+    <button id="tabMove" onclick="setTab('move')">🔁 Déplacer</button>
+    <button id="tabSearch" onclick="setTab('search')">🔍 Recherche</button>
+  </div>
+</header>
+<div id="banner" class="banner"></div>
+
+<main>
+  <div id="paneStock">
+    <div class="form">
+      <div class="field"><label>Étiquette / code article</label>
+        <div class="scanrow"><input id="sEtq" placeholder="Scanner l'étiquette" autocomplete="off"><button class="scanbtn" data-target="sEtq">⛶ Scan</button></div></div>
+      <div class="field"><label>Référence (si saisie manuelle)</label><input id="sRef" placeholder="Réf. article" autocomplete="off"></div>
+      <div class="qtyrow">
+        <div class="field"><label>Quantité</label><input id="sQty" type="number" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label>Unité</label><select id="sUnit"><option value="PCE">Pièce</option><option value="ML">Mètre linéaire</option></select></div>
+      </div>
+      <div class="field"><label>Nombre (colis) — optionnel</label><input id="sNb" type="number" inputmode="numeric" placeholder=""></div>
+      <button type="button" class="addbtn stagebtn" id="stageStock">➕ Autre article (même emplacement)</button>
+      <div id="sPending" class="pending"></div>
+      <div class="field"><label>Emplacement</label>
+        <div class="scanrow"><input id="sLoc" placeholder="Scanner / taper l'emplacement" autocomplete="off"><button class="scanbtn" data-target="sLoc">⛶ Scan</button></div></div>
+      <button class="addbtn" id="addStock">+ Ajouter au stock</button>
+    </div>
+    <div class="list"><h2>Articles rangés (tout le monde)</h2><div id="listStock"></div></div>
+  </div>
+
+  <div id="paneMove" style="display:none">
+    <div class="form">
+      <div class="field"><label>Étiquette / code article</label>
+        <div class="scanrow"><input id="mEtq" placeholder="Scanner l'étiquette" autocomplete="off"><button class="scanbtn" data-target="mEtq">⛶ Scan</button></div></div>
+      <div class="field"><label>Référence (si saisie manuelle)</label><input id="mRef" placeholder="Réf. article" autocomplete="off"></div>
+      <div id="mFound" class="found"></div>
+      <div class="field"><label>Emplacement actuel (optionnel)</label>
+        <div class="scanrow"><input id="mFrom" placeholder="D'où vient l'article" autocomplete="off"><button class="scanbtn" data-target="mFrom">⛶ Scan</button></div></div>
+      <div class="field"><label>Nouvel emplacement</label>
+        <div class="scanrow"><input id="mTo" placeholder="Où il va" autocomplete="off"><button class="scanbtn" data-target="mTo">⛶ Scan</button></div></div>
+      <div class="qtyrow">
+        <div class="field"><label>Quantité déplacée (opt.)</label><input id="mQty" type="number" inputmode="decimal" placeholder=""></div>
+        <div class="field"><label>Unité</label><select id="mUnit"><option value="PCE">Pièce</option><option value="ML">Mètre linéaire</option></select></div>
+      </div>
+      <button class="addbtn" id="addMove">🔁 Enregistrer le déplacement</button>
+    </div>
+    <div class="list"><h2>Déplacements</h2><div id="listMove"></div></div>
+  </div>
+
+  <div id="paneSearch" style="display:none">
+    <div class="form">
+      <div class="field">
+        <label>Rechercher (référence, emplacement ou code-barres)</label>
+        <div class="scanrow">
+          <input id="qSearch" placeholder="Ex. RFC90  ou  K1900" autocomplete="off">
+          <button class="scanbtn" data-target="qSearch">⛶ Scan</button>
+        </div>
+      </div>
+    </div>
+    <div class="list"><h2 id="searchCount">Résultats</h2><div id="searchResults"></div></div>
+  </div>
+</main>
+
+<div class="bottombar">
+  <button class="exp" id="expBtn">⬇ Export Excel</button>
+</div>
+
+<div class="scanner" id="scanner">
+  <div class="title" id="scanTitle">Scan</div>
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div><div class="laser"></div>
+  <div class="err" id="scanErr" style="display:none"></div>
+  <button class="close" id="scanClose">Fermer</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== Firebase ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyC1Pgm7ZuF4FLjomiLFyUD2oESkh4nJzi4",
+  authDomain: "wms-cf56e.firebaseapp.com",
+  databaseURL: "https://wms-cf56e-default-rtdb.firebaseio.com",
+  projectId: "wms-cf56e",
+  storageBucket: "wms-cf56e.firebasestorage.app",
+  messagingSenderId: "421261073087",
+  appId: "1:421261073087:web:62c7c1585174e67220040a"
+};
+firebase.initializeApp(firebaseConfig);
+const fdb = firebase.database();
+
+/* ===== emplacements valides (liste officielle dépôt Cambaie) ===== */
+const VALID_LOC=new Set(("A0100,A0101,A0102,A0103,A0104,A0105,A0200,A0201,A0202,A0203,A0204,A0205,A0300,A0301,A0302,A0303,A0304,A0305,A0400,A0401,A0402,A0403,A0404,A0405,A0500,A0501,A0502,A0503,A0504,A0505,A0600,A0601,A0602,A0603,A0604,A0605,A0700,A0701,A0702,A0703,A0704,A0705,A0800,A0801,A0802,A0803,A0804,A0805,A0900,A0901,A0902,A0903,A0904,A0905,A1000,A1001,A1002,A1003,A1004,A1005,A1100,A1101,A1102,A1103,A1104,A1105,A1200,A1201,A1202,A1203,A1204,A1205,A1300,A1301,A1302,A1303,A1304,A1305,A1400,A1401,A1402,A1403,A1404,A1405,B0100,B0101,B0102,B0103,B0104,B0105,B0200,B0201,B0202,B0203,B0204,B0205,B0300,B0301,B0302,B0303,B0304,B0305,B0400,B0401,B0402,B0403,B0404,B0405,B0500,B0501,B0502,B0503,B0504,B0505,B0600,B0601,B0602,B0603,B0604,B0605,B0700,B0701,B0702,B0703,B0704,B0705,B0800,B0801,B0802,B0803,B0804,B0805,B0900,B0901,B0902,B0903,B0904,B0905,B1000,B1001,B1002,B1003,B1004,B1005,B1100,B1101,B1102,B1103,B1104,B1105,B1202,B1203,B1204,B1205,B1302,B1303,B1304,B1305,B1402,B1403,B1404,B1405,B1502,B1503,B1504,B1505,B1600,B1601,B1602,B1603,B1604,B1605,B1700,B1701,B1702,B1703,B1704,B1705,B1800,B1801,B1802,B1803,B1804,B1805,B1900,B1901,B1902,B1903,B1904,B1905,B2000,B2001,B2002,B2003,B2004,B2005,B2100,B2101,B2102,B2103,B2104,B2105,B2200,B2201,B2202,B2203,B2204,B2205,B2300,B2301,B2302,B2303,B2304,B2305,B2400,B2401,B2402,B2403,B2404,B2500,B2501,B2502,B2503,B2504,B2600,B2601,B2602,B2603,B2604,B2700,B2701,B2702,B2703,B2704,C0100,C0101,C0102,C0103,C0104,C0105,C0200,C0201,C0202,C0203,C0204,C0205,C0300,C0301,C0302,C0303,C0304,C0305,C0400,C0401,C0402,C0403,C0404,C0405,C0500,C0501,C0502,C0503,C0504,C0505,C0600,C0601,C0602,C0603,C0604,C0605,C0700,C0701,C0702,C0703,C0704,C0705,C0800,C0801,C0802,C0803,C0804,C0805,C0902,C0903,C0904,C0905,C1002,C1003,C1004,C1005,C1102,C1103,C1104,C1105,C1202,C1203,C1204,C1205,C1300,C1301,C1302,C1303,C1304,C1305,C1400,C1401,C1402,C1403,C1404,C1405,C1500,C1501,C1502,C1503,C1504,C1505,C1600,C1601,C1602,C1603,C1604,C1605,C1700,C1701,C1702,C1703,C1704,C1705,C1800,C1801,C1802,C1803,C1804,C1805,C1900,C1901,C1902,C1903,C1904,C1905,C2000,C2001,C2002,C2003,C2004,C2005,C2100,C2101,C2102,C2103,C2104,C2105,C2200,C2201,C2202,C2203,C2204,C2205,C2300,C2301,C2302,C2303,C2304,C2305,C2400,C2401,C2402,C2403,C2404,C2405,D0100,D0101,D0102,D0103,D0104,D0105,D0200,D0201,D0202,D0203,D0204,D0205,D0300,D0301,D0302,D0303,D0304,D0305,D0400,D0401,D0402,D0403,D0404,D0405,D0500,D0501,D0502,D0503,D0504,D0505,D0600,D0601,D0602,D0603,D0604,D0605,D0700,D0701,D0702,D0703,D0704,D0705,D0800,D0801,D0802,D0803,D0804,D0805,D0902,D0903,D0904,D0905,D1002,D1003,D1004,D1005,D1102,D1103,D1104,D1105,D1202,D1203,D1204,D1205,D1300,D1301,D1302,D1303,D1304,D1305,D1400,D1401,D1402,D1403,D1404,D1405,D1500,D1501,D1502,D1503,D1504,D1505,D1600,D1601,D1602,D1603,D1604,D1605,D1700,D1701,D1702,D1703,D1704,D1705,D1800,D1801,D1802,D1803,D1804,D1805,D1900,D1901,D1902,D1903,D1904,D1905,D2000,D2001,D2002,D2003,D2004,D2005,D2100,D2101,D2102,D2103,D2104,D2105,D2200,D2201,D2202,D2203,D2204,D2205,D2300,D2301,D2302,D2303,D2304,D2305,D2400,D2401,D2402,D2403,D2404,D2405,E0100,E0101,E0102,E0103,E0104,E0105,E0200,E0201,E0202,E0203,E0204,E0205,E0300,E0301,E0302,E0303,E0304,E0305,E0400,E0401,E0402,E0403,E0404,E0405,E0500,E0501,E0502,E0503,E0504,E0505,E0600,E0601,E0602,E0603,E0604,E0605,E0700,E0701,E0702,E0703,E0704,E0705,E0800,E0801,E0802,E0803,E0804,E0805,E0900,E0901,E0902,E0903,E0904,E0905,E1000,E1001,E1002,E1003,E1004,E1005,E1102,E1103,E1104,E1105,E1202,E1203,E1204,E1205,E1302,E1303,E1304,E1305,E1402,E1403,E1404,E1405,E1500,E1501,E1502,E1503,E1504,E1505,E1600,E1601,E1602,E1603,E1604,E1605,E1700,E1701,E1702,E1703,E1704,E1705,E1800,E1801,E1802,E1803,E1804,E1805,E1900,E1901,E1902,E1903,E1904,E1905,E2000,E2001,E2002,E2003,E2004,E2005,E2100,E2101,E2102,E2103,E2104,E2105,E2200,E2201,E2202,E2203,E2204,E2205,E2300,E2301,E2302,E2303,E2304,E2305,E2400,E2401,E2402,E2403,E2404,E2405,E2500,E2501,E2502,E2503,E2504,E2505,E2600,E2601,E2602,E2603,E2604,E2605,F0100,F0101,F0102,F0103,F0104,F0105,F0200,F0201,F0202,F0203,F0204,F0205,F0300,F0301,F0302,F0303,F0304,F0305,F0400,F0401,F0402,F0403,F0404,F0405,F0500,F0501,F0502,F0503,F0504,F0505,F0600,F0601,F0602,F0603,F0604,F0605,F0700,F0701,F0702,F0703,F0704,F0705,F0800,F0801,F0802,F0803,F0804,F0805,F0900,F0901,F0902,F0903,F0904,F0905,F1000,F1001,F1002,F1003,F1004,F1005,F1100,F1101,F1102,F1103,F1104,F1105,F1202,F1203,F1204,F1205,F1302,F1303,F1304,F1305,F1402,F1403,F1404,F1405,F1502,F1503,F1504,F1505,F1600,F1601,F1602,F1603,F1604,F1605,F1700,F1701,F1702,F1703,F1704,F1705,F1800,F1801,F1802,F1803,F1804,F1805,F1900,F1901,F1902,F1903,F1904,F1905,F2000,F2001,F2002,F2003,F2004,F2005,F2100,F2101,F2102,F2103,F2104,F2105,F2200,F2201,F2202,F2203,F2204,F2205,F2300,F2301,F2302,F2303,F2304,F2305,F2400,F2401,F2402,F2403,F2404,F2405,F2500,F2501,F2502,F2503,F2504,F2505,F2600,F2601,F2602,F2603,F2604,F2605,F2700,F2701,F2702,F2703,F2704,F2705,G0100,G0101,G0102,G0103,G0104,G0105,G0200,G0201,G0202,G0203,G0204,G0205,G0300,G0301,G0302,G0303,G0304,G0305,G0400,G0401,G0402,G0403,G0404,G0405,G0500,G0501,G0502,G0503,G0504,G0505,G0600,G0601,G0602,G0603,G0604,G0605,G0700,G0701,G0702,G0703,G0704,G0705,G0800,G0801,G0802,G0803,G0804,G0805,G0902,G0903,G0904,G0905,G1002,G1003,G1004,G1005,G1102,G1103,G1104,G1105,G1202,G1203,G1204,G1205,G1300,G1301,G1302,G1303,G1304,G1305,G1400,G1401,G1402,G1403,G1404,G1405,G1500,G1501,G1502,G1503,G1504,G1505,G1600,G1601,G1602,G1603,G1604,G1605,G1700,G1701,G1702,G1703,G1704,G1705,G1800,G1801,G1802,G1803,G1804,G1805,G1900,G1901,G1902,G1903,G1904,G1905,G2000,G2001,G2002,G2003,G2004,G2005,G2100,G2101,G2102,G2103,G2104,G2105,G2200,G2201,G2202,G2203,G2204,G2205,G2300,G2301,G2302,G2303,G2304,G2305,G2400,G2401,G2402,G2403,G2404,G2405,H0100,H0101,H0102,H0103,H0104,H0105,H0200,H0201,H0202,H0203,H0204,H0205,H0300,H0301,H0302,H0303,H0304,H0305,H0400,H0401,H0402,H0403,H0404,H0405,H0500,H0501,H0502,H0503,H0504,H0505,H0600,H0601,H0602,H0603,H0604,H0605,H0700,H0701,H0702,H0703,H0704,H0705,H0800,H0801,H0802,H0803,H0804,H0805,H0902,H0903,H0904,H0905,H1002,H1003,H1004,H1005,H1102,H1103,H1104,H1105,H1202,H1203,H1204,H1205,H1300,H1301,H1302,H1303,H1304,H1305,H1400,H1401,H1402,H1403,H1404,H1405,H1500,H1501,H1502,H1503,H1504,H1505,H1600,H1601,H1602,H1603,H1604,H1605,H1700,H1701,H1702,H1703,H1704,H1705,H1800,H1801,H1802,H1803,H1804,H1805,H1900,H1901,H1902,H1903,H1904,H1905,H2000,H2001,H2002,H2003,H2004,H2005,H2100,H2101,H2102,H2103,H2104,H2105,H2200,H2201,H2202,H2203,H2204,H2205,H2300,H2301,H2302,H2303,H2304,H2305,H2400,H2401,H2402,H2403,H2404,H2405,I0100,I0101,I0102,I0103,I0104,I0105,I0200,I0201,I0202,I0203,I0204,I0205,I0300,I0301,I0302,I0303,I0304,I0305,I0400,I0401,I0402,I0403,I0404,I0405,I0500,I0501,I0502,I0503,I0504,I0505,I0600,I0601,I0602,I0603,I0604,I0605,I0700,I0701,I0702,I0703,I0704,I0705,I0800,I0801,I0802,I0803,I0804,I0805,I0900,I0901,I0902,I0903,I0904,I0905,I1000,I1001,I1002,I1003,I1004,I1005,I1102,I1103,I1104,I1105,I1202,I1203,I1204,I1205,I1302,I1303,I1304,I1305,I1402,I1403,I1404,I1405,I1500,I1501,I1502,I1503,I1504,I1505,I1600,I1601,I1602,I1603,I1604,I1605,I1700,I1701,I1702,I1703,I1704,I1705,I1800,I1801,I1802,I1803,I1804,I1805,I1900,I1901,I1902,I1903,I1904,I1905,I2000,I2001,I2002,I2003,I2004,I2005,I2100,I2101,I2102,I2103,I2104,I2105,I2200,I2201,I2202,I2203,I2204,I2205,I2300,I2301,I2302,I2303,I2304,I2305,I2400,I2401,I2402,I2403,I2404,I2405,I2500,I2501,I2502,I2503,I2504,I2505,I2600,I2601,I2602,I2603,I2604,I2605,J0100,J0101,J0102,J0103,J0104,J0105,J0200,J0201,J0202,J0203,J0204,J0205,J0300,J0301,J0302,J0303,J0304,J0305,J0400,J0401,J0402,J0403,J0404,J0405,J0500,J0501,J0502,J0503,J0504,J0505,J0600,J0601,J0602,J0603,J0604,J0605,J0700,J0701,J0702,J0703,J0704,J0705,J0800,J0801,J0802,J0803,J0804,J0805,J0900,J0901,J0902,J0903,J0904,J0905,J1000,J1001,J1002,J1003,J1004,J1005,J1100,J1101,J1102,J1103,J1104,J1105,J1202,J1203,J1204,J1205,J1302,J1303,J1304,J1305,J1402,J1403,J1404,J1405,J1502,J1503,J1504,J1505,J1600,J1601,J1602,J1603,J1604,J1605,J1700,J1701,J1702,J1703,J1704,J1705,J1800,J1801,J1802,J1803,J1804,J1805,J1900,J1901,J1902,J1903,J1904,J1905,J2000,J2001,J2002,J2003,J2004,J2005,J2100,J2101,J2102,J2103,J2104,J2105,J2200,J2201,J2202,J2203,J2204,J2205,J2300,J2301,J2302,J2303,J2304,J2305,J2400,J2401,J2402,J2403,J2404,J2405,J2500,J2501,J2502,J2503,J2504,J2505,J2600,J2601,J2602,J2603,J2604,J2605,J2700,J2701,J2702,J2703,J2704,J2705,K0100,K0101,K0102,K0103,K0104,K0105,K0200,K0201,K0202,K0203,K0204,K0205,K0300,K0301,K0302,K0303,K0304,K0305,K0400,K0401,K0402,K0403,K0404,K0405,K0500,K0501,K0502,K0503,K0504,K0505,K0600,K0601,K0602,K0603,K0604,K0605,K0700,K0701,K0702,K0703,K0704,K0705,K0800,K0801,K0802,K0803,K0804,K0805,K0900,K0901,K0902,K0903,K0904,K0905,K1000,K1001,K1002,K1003,K1004,K1005,K1100,K1101,K1102,K1103,K1104,K1105,K1202,K1203,K1204,K1205,K1302,K1303,K1304,K1305,K1402,K1403,K1404,K1405,K1502,K1503,K1504,K1505,K1600,K1601,K1602,K1603,K1604,K1605,K1700,K1701,K1702,K1703,K1704,K1705,K1800,K1801,K1802,K1803,K1804,K1805,K1900,K1901,K1902,K1903,K1904,K1905,K2000,K2001,K2002,K2003,K2004,K2005,K2100,K2101,K2102,K2103,K2104,K2105,K2200,K2201,K2202,K2203,K2204,K2205,K2300,K2301,K2302,K2303,K2304,K2305,K2400,K2401,K2402,K2403,K2404,K2405,K2500,K2501,K2502,K2503,K2504,K2505,K2600,K2601,K2602,K2603,K2604,K2605,K2700,K2701,K2702,K2703,K2704,K2705,L0100,L0101,L0102,L0103,L0104,L0105,L0200,L0201,L0202,L0203,L0204,L0205,L0300,L0301,L0302,L0303,L0304,L0305,L0400,L0401,L0402,L0403,L0404,L0405,L0500,L0501,L0502,L0503,L0504,L0505,L0600,L0601,L0602,L0603,L0604,L0605,L0700,L0701,L0702,L0703,L0704,L0705,L0800,L0801,L0802,L0803,L0804,L0805,L0900,L0901,L0902,L0903,L0904,L0905,L1000,L1001,L1002,L1003,L1004,L1005,L1100,L1101,L1102,L1103,L1104,L1105,L1200,L1201,L1202,L1203,L1204,L1205,L1300,L1301,L1302,L1303,L1304,L1305,L1400,L1401,L1402,L1403,L1404,L1405,L1500,L1501,L1502,L1503,L1504,L1505,L1600,L1601,L1602,L1603,L1604,L1605,L1700,L1701,L1702,L1703,L1704,L1705,L1800,L1801,L1802,L1803,L1804,L1805,L1900,L1901,L1902,L1903,L1904,L1905,L2000,L2001,L2002,L2003,L2004,L2005,L2100,L2101,L2102,L2103,L2104,L2105,L2200,L2201,L2202,L2203,L2204,L2205,L2300,L2301,L2302,L2303,L2304,L2305,L2400,L2401,L2402,L2403,L2404,L2405,L2500,L2501,L2502,L2503,L2504,L2505,L2600,L2601,L2602,L2603,L2604,L2605,L2700,L2701,L2702,L2703,L2704,L2705").split(','));
+function checkLoc(l){
+  l=(l||'').trim().toUpperCase();
+  if(!l||VALID_LOC.has(l))return true;
+  return confirm('\u26a0\ufe0f Emplacement \u00ab '+l+' \u00bb introuvable dans ta liste officielle.\n\nV\u00e9rifie la saisie. Valider quand m\u00eame ?');
+}
+
+const $=id=>document.getElementById(id);
+let stock=[], moves=[], refs={}, tab='stock', editId=null, pending=[];
+let myName=localStorage.getItem('wms_name')||'';
+
+function toast(m,w){const t=$('toast');t.textContent=m;t.className='toast show'+(w?' warn':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',1900);}
+function fmtTs(ts){const d=new Date(ts);return isNaN(d)?'':d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function esc(s){return (s==null?'':String(s)).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));}
+function banner(msg,kind){const b=$('banner');if(!msg){b.className='banner';return;}b.textContent=msg;b.className='banner show '+(kind||'warn');}
+function getName(){if(!myName){const n=(prompt('Ton prénom ? (pour savoir qui a saisi quoi)')||'').trim();if(n){myName=n;localStorage.setItem('wms_name',n);}}return myName;}
+function arrFromSnap(val){if(!val)return [];return Object.keys(val).map(k=>Object.assign({id:k},val[k]));}
+function newId(){return String(Date.now())+Math.floor(Math.random()*1000);}
+function enc(e){return (e||'').trim().replace(/[.#$\[\]\/]/g,'_');}
+function lookupRef(ean){ean=(ean||'').trim();if(!ean)return '';const k=enc(ean);if(refs[k])return refs[k];const hit=stock.find(e=>(e.etq||'').trim()===ean&&(e.ref||'').trim());return hit?hit.ref.trim():'';}
+function saveRef(etq,ref){etq=(etq||'').trim();ref=(ref||'').trim();if(etq&&ref){try{fdb.ref('refs/'+enc(etq)).set(ref);}catch(e){}}}
+
+/* ===== sync temps réel ===== */
+fdb.ref('stock').on('value',s=>{stock=arrFromSnap(s.val());render();},e=>banner('⚠️ Erreur base (stock)','warn'));
+fdb.ref('moves').on('value',s=>{moves=arrFromSnap(s.val());render();},e=>{});
+fdb.ref('refs').on('value',s=>{refs=s.val()||{};});
+fdb.ref('.info/connected').on('value',s=>{
+  if(s.val()===true){banner('✅ Connecté — base partagée','ok');setTimeout(()=>{if($('banner').classList.contains('ok'))banner('');},2000);}
+  else{banner('⚠️ Hors ligne — tes saisies partiront dès le retour du réseau','warn');}
+});
+
+/* ===== tabs ===== */
+function setTab(t){
+  tab=t;editId=null;pending=[];renderPending();
+  $('tabStock').classList.toggle('on',t==='stock');$('tabMove').classList.toggle('on',t==='move');$('tabSearch').classList.toggle('on',t==='search');
+  $('paneStock').style.display=t==='stock'?'':'none';$('paneMove').style.display=t==='move'?'':'none';$('paneSearch').style.display=t==='search'?'':'none';
+  const bb=document.querySelector('.bottombar');if(bb)bb.style.display=t==='search'?'none':'flex';
+  $('addStock').textContent='+ Ajouter au stock';$('addStock').classList.remove('edit');
+  $('addMove').textContent='🔁 Enregistrer le déplacement';$('addMove').classList.remove('edit');
+  const mf=$('mFound');if(mf)mf.innerHTML='';
+  if(t==='search'){const q=$('qSearch');if(q)q.focus();renderSearch();}
+  render();
+}
+
+/* ===== render ===== */
+function render(){
+  renderStock();renderMove();renderSearch();
+  const arr=tab==='move'?moves:stock;
+  $('stCount').textContent=arr.length;$('stLbl').textContent=tab==='move'?'déplac.':'lignes';
+  const tot=arr.reduce((s,e)=>s+(parseFloat(e.qty)||0),0);$('stQty').textContent=Math.round(tot*100)/100;
+  $('whoami').textContent=myName?('Connecté : '+myName):'Base commune en ligne';
+}
+function renderSearch(){
+  const inp=$('qSearch'); if(!inp) return;
+  const q=(inp.value||'').trim().toUpperCase();
+  const box=$('searchResults'), cnt=$('searchCount');
+  if(!q){box.innerHTML='<div class="empty">Tape une référence, un emplacement ou un code-barres.</div>';cnt.textContent='Résultats';return;}
+  const res=stock.filter(e=>(e.ref||'').toUpperCase().includes(q)||(e.etq||'').toUpperCase().includes(q)||(e.loc||'').toUpperCase().includes(q));
+  res.sort((a,b)=>(a.loc||'').localeCompare(b.loc||''));
+  cnt.textContent=res.length+' résultat'+(res.length>1?'s':'');
+  if(!res.length){box.innerHTML='<div class="empty">Rien trouvé pour « '+esc(q)+' ».</div>';return;}
+  box.innerHTML=res.map(e=>`
+    <div class="entry">
+      <div class="top"><div class="loc">📍 ${esc(e.loc)||'—'}</div><div class="qty">${e.qty||0} ${esc(e.unit||'PCE')}${e.nb?(' · '+e.nb+' col.'):''}</div></div>
+      <div class="meta"><span class="k">Réf </span>${esc(e.ref)||esc(e.etq)||'—'}</div>
+      ${e.etq&&e.ref?`<div class="meta"><span class="k">Étiq </span>${esc(e.etq)}</div>`:''}
+      ${e.by?`<div class="ts">${esc(e.by)}</div>`:''}
+      <div class="acts"><button onclick="editFromSearch('${esc(e.id)}')">✎ Modifier</button>
+        <button onclick="moveFromSearch('${esc(e.id)}')">🔁 Déplacer</button>
+        <button class="del" onclick="delItem('stock','${esc(e.id)}')">Supprimer</button></div>
+    </div>`).join('');
+}
+function byLabel(e){return e.by?(' · '+esc(e.by)):'';}
+function renderStock(){
+  const box=$('listStock');const arr=stock.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!arr.length){box.innerHTML='<div class="empty">Aucun article rangé pour le moment.</div>';return;}
+  box.innerHTML=arr.map(e=>`
+    <div class="entry">
+      <div class="top"><div class="loc">📍 ${esc(e.loc)||'—'}</div>
+        <div class="qty">${e.qty||0} ${esc(e.unit||'PCE')}${e.nb?(' · '+e.nb+' col.'):''}</div></div>
+      <div class="meta"><span class="k">Réf </span>${esc(e.ref)||esc(e.etq)||'—'}</div>
+      ${e.etq&&e.ref?`<div class="meta"><span class="k">Étiq </span>${esc(e.etq)}</div>`:''}
+      <div class="ts">${fmtTs(e.ts)}${byLabel(e)}</div>
+      <div class="acts"><button onclick="editItem('stock','${esc(e.id)}')">✎ Modifier</button>
+        <button class="del" onclick="delItem('stock','${esc(e.id)}')">Supprimer</button></div>
+    </div>`).join('');
+}
+function renderMove(){
+  const box=$('listMove');const arr=moves.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!arr.length){box.innerHTML='<div class="empty">Aucun déplacement.</div>';return;}
+  box.innerHTML=arr.map(e=>`
+    <div class="entry">
+      <div class="meta"><span class="k">Réf </span>${esc(e.ref)||esc(e.etq)||'—'}${e.qty?(' · '+e.qty+' '+esc(e.unit||'PCE')):''}</div>
+      <div class="move">${esc(e.from)||'?'}<span class="arr">→</span>${esc(e.to)||'?'}</div>
+      <div class="ts">${fmtTs(e.ts)}${byLabel(e)}</div>
+      <div class="acts"><button onclick="editItem('move','${esc(e.id)}')">✎ Modifier</button>
+        <button class="del" onclick="delItem('move','${esc(e.id)}')">Supprimer</button></div>
+    </div>`).join('');
+}
+
+/* ===== recherche emplacements ===== */
+function currentLocations(ref,etq){
+  const R=(ref||'').trim().toUpperCase(),E=(etq||'').trim().toUpperCase();if(!R&&!E)return [];
+  const map={};
+  stock.forEach(e=>{const er=(e.ref||'').toUpperCase(),ee=(e.etq||'').toUpperCase();
+    if((R&&er===R)||(E&&ee&&ee===E)){const k=(e.loc||'—')+'|'+(e.unit||'PCE');map[k]=map[k]||{loc:e.loc||'—',unit:e.unit||'PCE',qty:0};map[k].qty+=parseFloat(e.qty)||0;}});
+  return Object.values(map);
+}
+function renderFound(){
+  const box=$('mFound');const locs=currentLocations($('mRef').value,$('mEtq').value);
+  if(!locs.length){box.innerHTML='';return;}
+  box.innerHTML='<div class="hint">Emplacements actuels de cet article :</div>'+
+    locs.map((l,i)=>`<div class="chip"><span>📍 <b>${esc(l.loc)}</b> — ${l.qty} ${esc(l.unit)}</span><button data-i="${i}">Partir d'ici</button></div>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const l=locs[b.dataset.i];$('mFrom').value=l.loc;$('mUnit').value=l.unit;toast('Départ : '+l.loc);});
+}
+
+/* ===== écritures ===== */
+function readStockLine(){return {etq:$('sEtq').value.trim(),ref:$('sRef').value.trim(),qty:$('sQty').value.trim(),unit:$('sUnit').value,nb:$('sNb').value.trim()};}
+function clearArticleFields(){['sEtq','sRef','sQty','sNb'].forEach(i=>$(i).value='');$('sUnit').value='PCE';}
+function renderPending(){
+  const box=$('sPending');if(!box)return;
+  if(!pending.length){box.innerHTML='';return;}
+  box.innerHTML='<div class="phint">Lignes en attente pour le même emplacement :</div>'+
+    pending.map((p,i)=>`<div class="pline"><span><b>${esc(p.ref||p.etq)}</b> — ${p.qty||0} ${esc(p.unit)}${p.nb?(' · '+p.nb+' col.'):''}</span><button data-i="${i}">✕</button></div>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{pending.splice(+b.dataset.i,1);renderPending();});
+}
+$('stageStock').onclick=()=>{
+  if(editId!==null){toast('Termine la modif en cours',true);return;}
+  const l=readStockLine();
+  if(!l.etq&&!l.ref){toast('Scanne une étiquette ou tape une réf',true);return;}
+  if(!l.qty){toast('Indique la quantité',true);return;}
+  pending.push(l);renderPending();saveRef(l.etq,l.ref);clearArticleFields();$('sEtq').focus();
+  toast('Ligne ajoutée — emplacement gardé');
+};
+$('addStock').onclick=()=>{
+  const loc=$('sLoc').value.trim();
+  if(editId!==null){
+    const o={etq:$('sEtq').value.trim(),ref:$('sRef').value.trim(),qty:$('sQty').value.trim(),unit:$('sUnit').value,nb:$('sNb').value.trim(),loc};
+    if(!o.etq&&!o.ref){toast('Scanne une étiquette ou tape une réf',true);return;}
+    if(!o.loc){toast('Indique un emplacement',true);return;}
+    if(!checkLoc(o.loc))return;
+    getName();
+    const ex=stock.find(x=>x.id===editId)||{};const d=Object.assign({},ex,o);delete d.id;fdb.ref('stock/'+editId).set(d);toast('Modifié');
+    saveRef(o.etq,o.ref);
+    ['sEtq','sRef','sQty','sNb','sLoc'].forEach(i=>$(i).value='');$('sUnit').value='PCE';
+    editId=null;$('addStock').textContent='+ Ajouter au stock';$('addStock').classList.remove('edit');$('sEtq').focus();
+    return;
+  }
+  const cur=readStockLine();const lines=pending.slice();
+  if(cur.etq||cur.ref){if(!cur.qty){toast('Indique la quantité de la dernière ligne',true);return;}lines.push(cur);}
+  if(!lines.length){toast('Scanne une étiquette ou tape une réf',true);return;}
+  if(!loc){toast('Indique un emplacement',true);return;}
+  if(!checkLoc(loc))return;
+  getName();
+  lines.forEach(l=>{const id=newId();fdb.ref('stock/'+id).set(Object.assign({ts:Date.now(),by:myName,loc},l));saveRef(l.etq,l.ref);});
+  toast(lines.length>1?(lines.length+' articles rangés en '+loc):'Article rangé');
+  pending=[];renderPending();clearArticleFields();$('sLoc').value='';$('sEtq').focus();
+};
+$('addMove').onclick=()=>{
+  const o={etq:$('mEtq').value.trim(),ref:$('mRef').value.trim(),from:$('mFrom').value.trim(),to:$('mTo').value.trim(),qty:$('mQty').value.trim(),unit:$('mUnit').value};
+  if(!o.etq&&!o.ref){toast('Scanne une étiquette ou tape une réf',true);return;}
+  if(!o.to){toast('Indique le nouvel emplacement',true);return;}
+  if(!checkLoc(o.to))return;
+  getName();
+  if(editId!==null){const ex=moves.find(x=>x.id===editId)||{};const d=Object.assign({},ex,o);delete d.id;fdb.ref('moves/'+editId).set(d);toast('Modifié');}
+  else{const id=newId();fdb.ref('moves/'+id).set(Object.assign({ts:Date.now(),by:myName},o));applyMoveToStock(o);toast('Déplacement enregistré');}
+  saveRef(o.etq,o.ref);
+  ['mEtq','mRef','mFrom','mTo','mQty'].forEach(i=>$(i).value='');$('mUnit').value='PCE';$('mFound').innerHTML='';
+  editId=null;$('addMove').textContent='🔁 Enregistrer le déplacement';$('addMove').classList.remove('edit');$('mEtq').focus();
+};
+function applyMoveToStock(o){
+  if(!o.from)return;
+  const R=(o.ref||'').toUpperCase(),E=(o.etq||'').toUpperCase(),F=o.from.toUpperCase();
+  const match=e=>((R&&(e.ref||'').toUpperCase()===R)||(E&&(e.etq||'').toUpperCase()===E));
+  const src=stock.find(e=>match(e)&&(e.loc||'').toUpperCase()===F);
+  if(!src)return;
+  const srcQty=parseFloat(src.qty)||0,moved=o.qty?parseFloat(o.qty):NaN;
+  if(!o.qty||isNaN(moved)||moved>=srcQty){fdb.ref('stock/'+src.id).update({loc:o.to});}
+  else{
+    fdb.ref('stock/'+src.id).update({qty:String(srcQty-moved)});
+    const dest=stock.find(e=>match(e)&&(e.loc||'').toUpperCase()===o.to.toUpperCase()&&(e.unit||'PCE')===(o.unit||'PCE'));
+    if(dest){fdb.ref('stock/'+dest.id).update({qty:String((parseFloat(dest.qty)||0)+moved)});}
+    else{const nid=newId();fdb.ref('stock/'+nid).set({ref:src.ref,etq:src.etq,qty:String(moved),unit:o.unit||src.unit||'PCE',nb:'',loc:o.to,ts:Date.now(),by:myName});}
+  }
+}
+window.editItem=(kind,id)=>{
+  pending=[];if(typeof renderPending==='function')renderPending();
+  const e=(kind==='stock'?stock:moves).find(x=>String(x.id)===String(id));if(!e)return;editId=e.id;
+  if(kind==='stock'){$('sEtq').value=e.etq||'';$('sRef').value=e.ref||'';$('sQty').value=e.qty||'';$('sUnit').value=e.unit||'PCE';$('sNb').value=e.nb||'';$('sLoc').value=e.loc||'';
+    $('addStock').textContent='✓ Enregistrer les modifs';$('addStock').classList.add('edit');}
+  else{$('mEtq').value=e.etq||'';$('mRef').value=e.ref||'';$('mFrom').value=e.from||'';$('mTo').value=e.to||'';$('mQty').value=e.qty||'';$('mUnit').value=e.unit||'PCE';renderFound();
+    $('addMove').textContent='✓ Enregistrer les modifs';$('addMove').classList.add('edit');}
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.delItem=(kind,id)=>{fdb.ref(kind+'/'+id).remove().then(()=>toast('Supprimée')).catch(()=>toast('Échec suppression',true));if(String(editId)===String(id))editId=null;};
+/* bouton « Effacer tout » retiré (sécurité) — suppression ligne par ligne conservée */
+
+/* ===== export ===== */
+function buildCsv(head,rows){return '﻿'+head.join(';')+'\n'+rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(';')).join('\n');}
+function download(content,name){
+  const b=new Blob([content],{type:'text/csv;charset=utf-8;'});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+$('expBtn').onclick=()=>{
+  if(tab==='stock'){if(!stock.length){toast('Rien à exporter',true);return;}
+    const arr=stock.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+    download(buildCsv(['Date','Reference','Etiquette','Quantite','Unite','Nombre_colis','Emplacement','Par'],
+      arr.map(e=>[fmtTs(e.ts),e.ref,e.etq,e.qty,e.unit||'PCE',e.nb,e.loc,e.by||''])),'WMS_stock.csv');toast('Export généré');
+  }else{if(!moves.length){toast('Rien à exporter',true);return;}
+    const arr=moves.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+    download(buildCsv(['Date','Reference','Etiquette','Emplacement_source','Emplacement_destination','Quantite','Unite','Par'],
+      arr.map(e=>[fmtTs(e.ts),e.ref,e.etq,e.from,e.to,e.qty,e.unit||'PCE',e.by||''])),'WMS_deplacements.csv');toast('Export généré');}
+};
+
+/* ===== scanner (ZXing : marche iPhone + Android) ===== */
+let activeTarget=null, zxReader=null, zxControls=null, scanning=false;
+let stream=null, rafId=null, bdDetector=null;
+if('BarcodeDetector' in window){try{bdDetector=new BarcodeDetector({formats:['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','upc_e','qr_code','data_matrix','pdf417','aztec']});}catch(e){bdDetector=null;}}
+function hasZX(){return typeof ZXing!=='undefined' && ZXing.BrowserMultiFormatReader;}
+document.querySelectorAll('.scanbtn').forEach(b=>b.onclick=()=>openScanner(b.dataset.target));
+function showErr(m){const e=$('scanErr');e.textContent=m;e.style.display='block';}
+function handleScan(val){
+  $(activeTarget).value=val;if(navigator.vibrate)navigator.vibrate(80);const at=activeTarget;
+  let found='';
+  if(at==='sEtq'){found=lookupRef(val);if(found&&!$('sRef').value.trim())$('sRef').value=found;}
+  if(at==='mEtq'){found=lookupRef(val);if(found&&!$('mRef').value.trim())$('mRef').value=found;}
+  closeScanner();
+  if(at==='mEtq'||at==='mRef')renderFound();
+  if(at==='qSearch'){renderSearch();toast('Recherche : '+val);return;}
+  toast(found?('Réf : '+found):('Scanné : '+val+' — tape la réf 1 fois'));
+}
+async function openScanner(t){
+  activeTarget=t;$('scanTitle').textContent=(t==='sLoc'||t==='mFrom'||t==='mTo')?'Scan emplacement':'Scan étiquette';
+  $('scanErr').style.display='none';$('scanner').classList.add('show');
+  if(hasZX()){
+    try{
+      if(!zxReader)zxReader=new ZXing.BrowserMultiFormatReader();
+      scanning=true;
+      zxControls=await zxReader.decodeFromConstraints({video:{facingMode:{ideal:'environment'}}},$('video'),(res)=>{if(res&&scanning)handleScan(res.getText());});
+    }catch(e){showErr("Caméra inaccessible. Autorise la caméra dans le navigateur.");}
+    return;
+  }
+  if(bdDetector){
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}})
+      .then(s=>{stream=s;const v=$('video');v.srcObject=s;v.play();rafId=requestAnimationFrame(tick);})
+      .catch(()=>showErr("Caméra inaccessible. Autorise la caméra."));
+    return;
+  }
+  showErr("Scan indisponible ici. Saisis à la main.");
+}
+async function tick(){
+  if(!stream)return;
+  try{const codes=await bdDetector.detect($('video'));if(codes&&codes.length){handleScan(codes[0].rawValue);return;}}catch(e){}
+  rafId=requestAnimationFrame(tick);
+}
+function closeScanner(){
+  scanning=false;
+  if(zxControls){try{zxControls.stop();}catch(e){}zxControls=null;}
+  if(zxReader){try{zxReader.reset();}catch(e){}}
+  if(rafId)cancelAnimationFrame(rafId);rafId=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  $('scanner').classList.remove('show');
+}
+$('scanClose').onclick=closeScanner;
+$('mRef').oninput=renderFound;
+$('mEtq').oninput=()=>{renderFound();const rf=lookupRef($('mEtq').value);if(rf&&!$('mRef').value.trim())$('mRef').value=rf;};
+$('sEtq').oninput=()=>{const rf=lookupRef($('sEtq').value);if(rf&&!$('sRef').value.trim())$('sRef').value=rf;};
+$('qSearch').oninput=renderSearch;
+
+window.editFromSearch=(id)=>{setTab('stock');editItem('stock',id);};
+window.moveFromSearch=(id)=>{const e=stock.find(x=>String(x.id)===String(id));if(!e)return;setTab('move');$('mEtq').value=e.etq||'';$('mRef').value=e.ref||'';$('mFrom').value=e.loc||'';$('mUnit').value=e.unit||'PCE';renderFound();window.scrollTo({top:0,behavior:'smooth'});toast('À déplacer : '+(e.ref||e.etq||''));};
+
+renderPending();
+render();
+</script>
+</body>
+</html>
